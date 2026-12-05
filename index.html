@@ -3,546 +3,624 @@
 <html lang="ms">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#081522">
-<title>Pandu Rekoder PRO 2.1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pandu Rekoder PRO</title>
 
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:16px;background:#081522;color:white;font-family:Arial,sans-serif}
-header{text-align:center;padding:15px}
-header h1{color:#21c5ff;margin:5px;font-size:28px}
-header p,.info{color:#9bb3c5;font-size:13px}
-.card{background:#172b3d;border-radius:18px;padding:16px;margin-bottom:16px}
-h3{margin-top:0}
-video{width:100%;background:#000;border-radius:12px;aspect-ratio:9/16;object-fit:cover;max-height:65vh}
-button,select{width:100%;padding:16px;border:0;border-radius:12px;font-size:15px;font-weight:bold;margin-top:10px}
-select{background:#263c50;color:white}
-.blue{background:#079bd0;color:white}
-.red{background:#e52d42;color:white}
-.grey{background:#40546a;color:white}
-.green{background:#119c72;color:white}
-button:disabled{opacity:.4}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.stat{background:#263c50;padding:18px 8px;border-radius:12px;text-align:center}
-.stat strong{display:block;font-size:25px;color:#27c5ff}
-.stat small{color:#bdcbd8}
-.record{padding:12px 0;border-bottom:1px solid #40546a}
-.record a{color:#28c5ff;display:inline-block;padding:8px 0}
-.hint{font-size:12px;color:#9bb3c5;line-height:1.5}
-footer{text-align:center;color:#738ba0;font-size:12px;padding:20px}
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 15px;
+  background: #101820;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  max-width: 520px;
+  margin: auto;
+}
+
+h1 {
+  text-align: center;
+  margin: 8px 0;
+  font-size: 25px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #aab7c4;
+  font-size: 13px;
+  margin-bottom: 18px;
+}
+
+.preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  background: #000;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid #34495e;
+}
+
+#camera {
+  display: none;
+}
+
+#screen {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: black;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 13px;
+  text-shadow: 1px 1px 3px black;
+}
+
+.top-info, .bottom-info {
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1.6;
+}
+
+.speed {
+  font-size: 36px;
+  font-weight: bold;
+  color: #00ff88;
+}
+
+.status {
+  background: #1b2836;
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+button {
+  padding: 14px 8px;
+  border: 0;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: bold;
+  color: white;
+  background: #2471a3;
+}
+
+button:disabled {
+  opacity: .4;
+}
+
+.start {
+  background: #16864b;
+}
+
+.stop {
+  background: #c0392b;
+}
+
+.section {
+  margin-top: 22px;
+  padding: 14px;
+  background: #1b2836;
+  border-radius: 10px;
+}
+
+.section h2 {
+  font-size: 17px;
+  margin-top: 0;
+}
+
+.record-item {
+  background: #263747;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.record-item button {
+  margin-top: 8px;
+  width: 100%;
+  padding: 10px;
+}
+
+.small {
+  color: #aab7c4;
+  font-size: 12px;
+}
+
+#message {
+  color: #ffd166;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 12px;
+}
 </style>
 </head>
 
 <body>
+<div class="container">
 
-<header>
-<h1>🚘 PANDU REKODER PRO</h1>
-<p>Sistem Rakaman Pemanduan Pintar 2.1</p>
-</header>
+<h1>🚗 PANDU REKODER PRO</h1>
+<div class="subtitle">Sistem Rakaman Pemanduan 720p</div>
 
-<div class="card">
-<h3>📹 Kamera Dashboard</h3>
+<div class="preview">
+  <video id="camera" autoplay playsinline muted></video>
+  <canvas id="screen" width="720" height="1280"></canvas>
 
-<video id="preview" autoplay muted playsinline></video>
+  <div class="overlay">
+    <div class="top-info">
+      <div>● PANDU REKODER PRO</div>
+      <div id="dateTime">--</div>
+      <div id="gpsText">GPS: Menunggu...</div>
+    </div>
 
-<select id="camera">
-<option value="environment">Kamera belakang</option>
-<option value="user">Kamera hadapan</option>
-</select>
+    <div></div>
 
-<button class="blue" onclick="startCamera()">AKTIFKAN KAMERA</button>
-
-<p class="info" id="cameraStatus">Kamera belum diaktifkan</p>
+    <div class="bottom-info">
+      <div class="speed"><span id="speedText">0</span> KM/J</div>
+      <div id="locationText">Lokasi: Menunggu GPS...</div>
+      <div id="recordIndicator">● SEDIA</div>
+    </div>
+  </div>
 </div>
 
-<div class="card">
-<h3>📊 Maklumat Pemanduan</h3>
-
-<div class="stats">
-<div class="stat">
-<strong id="speed">--</strong>
-<small>KELAJUAN KM/J</small>
+<div class="status">
+  <div><b>Status kamera:</b> <span id="cameraStatus">Belum diaktifkan</span></div>
+  <div><b>Status GPS:</b> <span id="gpsStatus">Belum diaktifkan</span></div>
+  <div><b>Resolusi:</b> 720 × 1280 (Potret)</div>
+  <div><b>Rakaman:</b> 30 FPS</div>
+  <div><b>Audio:</b> Diaktifkan</div>
 </div>
 
-<div class="stat">
-<strong id="timer">00:00</strong>
-<small>MASA RAKAMAN</small>
+<div class="buttons">
+  <button id="cameraBtn">📷 AKTIFKAN KAMERA</button>
+  <button id="gpsBtn">📍 AKTIFKAN GPS</button>
+  <button id="startBtn" class="start" disabled>🔴 MULA RAKAM</button>
+  <button id="stopBtn" class="stop" disabled>⏹ HENTI RAKAM</button>
 </div>
 
-<div class="stat">
-<strong id="gps">OFF</strong>
-<small>STATUS GPS</small>
+<div id="message"></div>
+
+<div class="section">
+  <h2>⚙️ Tetapan Rakaman</h2>
+  <div class="small">
+    Kamera: Belakang sahaja<br>
+    Resolusi: 720p Potret<br>
+    Kadar bingkai: 30 FPS<br>
+    Sasaran bitrate: 2.5 Mbps<br>
+    Audio: Aktif
+  </div>
 </div>
 
-<div class="stat">
-<strong id="quality">1080p</strong>
-<small>MOD VIDEO</small>
-</div>
-</div>
-
-<p class="info" id="location">Lokasi: Belum dikesan</p>
-<p class="info" id="gpsAccuracy">Ketepatan GPS: --</p>
-
-<button class="green" onclick="startGPS()">AKTIFKAN GPS</button>
+<div class="section">
+  <h2>🎥 Senarai Rakaman</h2>
+  <div id="recordings">
+    <div class="small">Belum ada rakaman.</div>
+  </div>
 </div>
 
-<div class="card">
-<h3>🎥 Kawalan Rakaman</h3>
-
-<button class="red" id="start" onclick="startRecording()" disabled>
-🔴 MULA RAKAMAN
-</button>
-
-<button class="grey" id="stop" onclick="stopRecording()" disabled>
-HENTIKAN RAKAMAN
-</button>
-
-<p class="info" id="recordStatus">Sedia untuk merakam</p>
-
-<p class="hint">
-Rakaman menggunakan resolusi tetap 1080p Full HD.
-Kelajuan, koordinat GPS, tarikh dan masa dipaparkan terus dalam video.
-Benarkan akses kamera, mikrofon dan lokasi.
-</p>
 </div>
-
-<div class="card">
-<h3>💾 Rakaman Terkini</h3>
-<div id="recordings">
-<p class="info">Belum ada rakaman.</p>
-</div>
-</div>
-
-<footer>
-PANDU REKODER PRO © 2026<br>
-Sistem Rakaman Pemanduan<br>
-Resolusi Tetap 1080p Full HD
-</footer>
 
 <script>
-let cameraStream=null;
-let recorder=null;
-let chunks=[];
-let timerInterval=null;
-let seconds=0;
-let gpsWatch=null;
-let latestGPS=null;
-let canvas=null;
-let canvasStream=null;
-let drawFrame=null;
-let lastPosition=null;
-let calculatedSpeed=null;
+const video = document.getElementById("camera");
+const canvas = document.getElementById("screen");
+const ctx = canvas.getContext("2d");
 
-const preview=document.getElementById('preview');
-const $=id=>document.getElementById(id);
+const cameraBtn = document.getElementById("cameraBtn");
+const gpsBtn = document.getElementById("gpsBtn");
+const startBtn = document.getElementById("startBtn");
+const stopBtn = document.getElementById("stopBtn");
 
-async function startCamera(){
- try{
-  if(cameraStream)stopCameraTracks();
+let cameraStream = null;
+let recorder = null;
+let recordedChunks = [];
+let gpsWatch = null;
+let currentSpeed = 0;
+let currentLat = null;
+let currentLon = null;
+let currentLocation = "Lokasi belum diketahui";
+let lastAddressLookup = 0;
+let recordings = [];
+let drawing = false;
 
-  cameraStream=await navigator.mediaDevices.getUserMedia({
-   video:{
-    facingMode:{ideal:$('camera').value},
-    width:{ideal:1920},
-    height:{ideal:1080}
-   },
-   audio:{
-    echoCancellation:true,
-    noiseSuppression:true
-   }
-  });
+const message = (text) => {
+  document.getElementById("message").textContent = text;
+};
 
-  preview.srcObject=cameraStream;
-  await preview.play();
+function updateDateTime() {
+  const now = new Date();
 
-  $('cameraStatus').textContent=
-   'Kamera berjaya diaktifkan ('+
-   preview.videoWidth+' × '+preview.videoHeight+')';
-
-  $('start').disabled=false;
-
- }catch(e){
-  alert('Tidak dapat mengaktifkan kamera/mikrofon: '+e.message);
-  $('cameraStatus').textContent='Kamera gagal diaktifkan';
- }
+  document.getElementById("dateTime").textContent =
+    now.toLocaleDateString("ms-MY") + " " +
+    now.toLocaleTimeString("ms-MY");
 }
 
-function stopCameraTracks(){
- if(cameraStream){
-  cameraStream.getTracks().forEach(t=>t.stop());
-  cameraStream=null;
- }
- preview.srcObject=null;
-}
+setInterval(updateDateTime, 1000);
+updateDateTime();
 
-async function changeCamera(){
- if(recorder&&recorder.state==='recording'){
-  alert('Hentikan rakaman sebelum menukar kamera.');
-  return;
- }
- await startCamera();
-}
+function drawFrame() {
+  if (!drawing) return;
 
-function startGPS(){
- if(!navigator.geolocation){
-  alert('GPS tidak disokong oleh pelayar ini.');
-  return;
- }
+  ctx.fillStyle = "black";
+  ctx.fillRect(0, 0, 720, 1280);
 
- $('gps').textContent='...';
+  if (video.readyState >= 2) {
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
 
- if(gpsWatch!==null)
-  navigator.geolocation.clearWatch(gpsWatch);
+    if (vw && vh) {
+      const scale = Math.max(720 / vw, 1280 / vh);
+      const sw = 720 / scale;
+      const sh = 1280 / scale;
+      const sx = (vw - sw) / 2;
+      const sy = (vh - sh) / 2;
 
- gpsWatch=navigator.geolocation.watchPosition(
-  showGPS,
-  gpsError,
-  {
-   enableHighAccuracy:true,
-   maximumAge:1000,
-   timeout:15000
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, 720, 1280);
+    }
   }
- );
-}
 
-function showGPS(pos){
- const c=pos.coords;
+  // Lapisan gelap untuk tulisan
+  const topGradient = ctx.createLinearGradient(0, 0, 0, 180);
+  topGradient.addColorStop(0, "rgba(0,0,0,0.65)");
+  topGradient.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = topGradient;
+  ctx.fillRect(0, 0, 720, 180);
 
- latestGPS={
-  lat:c.latitude,
-  lon:c.longitude,
-  accuracy:c.accuracy,
-  speed:c.speed,
-  timestamp:pos.timestamp
- };
+  const bottomGradient = ctx.createLinearGradient(0, 1030, 0, 1280);
+  bottomGradient.addColorStop(0, "rgba(0,0,0,0)");
+  bottomGradient.addColorStop(1, "rgba(0,0,0,0.75)");
+  ctx.fillStyle = bottomGradient;
+  ctx.fillRect(0, 1030, 720, 250);
 
- if(c.speed!==null&&Number.isFinite(c.speed)&&c.speed>=0){
-  calculatedSpeed=c.speed*3.6;
- }else if(lastPosition){
-  const dt=(pos.timestamp-lastPosition.timestamp)/1000;
+  ctx.fillStyle = "white";
+  ctx.font = "bold 25px Arial";
+  ctx.fillText("PANDU REKODER PRO", 25, 45);
 
-  if(dt>0){
-   const d=distanceMeters(
-    lastPosition.lat,
-    lastPosition.lon,
-    c.latitude,
-    c.longitude
-   );
-
-   const s=d/dt*3.6;
-   if(s<220)calculatedSpeed=s;
-  }
- }
-
- lastPosition={
-  lat:c.latitude,
-  lon:c.longitude,
-  timestamp:pos.timestamp
- };
-
- $('gps').textContent='ON';
-
- $('location').textContent=
-  'Koordinat: '+c.latitude.toFixed(5)+
-  ', '+c.longitude.toFixed(5);
-
- $('gpsAccuracy').textContent=
-  'Ketepatan GPS: ±'+Math.round(c.accuracy)+' m';
-
- $('speed').textContent=
-  calculatedSpeed===null?'--':Math.round(calculatedSpeed);
-}
-
-function distanceMeters(a,b,c,d){
- const R=6371000;
- const p1=a*Math.PI/180;
- const p2=c*Math.PI/180;
- const dp=(c-a)*Math.PI/180;
- const dl=(d-b)*Math.PI/180;
-
- const x=
-  Math.sin(dp/2)**2+
-  Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
-
- return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
-}
-
-function gpsError(err){
- $('gps').textContent='ERROR';
- $('location').textContent='GPS tidak dapat mendapatkan lokasi';
- $('gpsAccuracy').textContent=
-  err&&err.message?err.message:'Semak kebenaran lokasi';
-}
-
-function drawOverlay(ctx,w,h){
- const pad=Math.round(w*.035);
- const font=Math.max(19,Math.round(w*.035));
- const date=new Date();
-
- const dateText=date.toLocaleDateString('ms-MY',{
-  day:'2-digit',
-  month:'2-digit',
-  year:'numeric'
- });
-
- const timeText=date.toLocaleTimeString('ms-MY',{
-  hour12:false
- });
-
- const speedText=
-  calculatedSpeed===null?
-  '-- KM/J':
-  Math.round(calculatedSpeed)+' KM/J';
-
- const gpsText=latestGPS?
-  latestGPS.lat.toFixed(5)+', '+latestGPS.lon.toFixed(5):
-  'GPS TIADA';
-
- const lines=[
-  speedText,
-  'GPS: '+gpsText,
-  dateText+'  '+timeText
- ];
-
- ctx.save();
- ctx.font='bold '+font+'px Arial';
- ctx.textBaseline='middle';
-
- const lineH=Math.round(font*1.55);
-
- const boxW=Math.min(
-  w-pad*2,
-  Math.max(...lines.map(t=>ctx.measureText(t).width))+pad*2
- );
-
- const boxH=lineH*lines.length+pad;
- const x=pad;
- const y=h-boxH-pad;
-
- ctx.fillStyle='rgba(0,0,0,.62)';
- roundRect(ctx,x,y,boxW,boxH,Math.round(font*.35));
- ctx.fill();
-
- ctx.fillStyle='#fff';
-
- lines.forEach((t,i)=>{
+  ctx.font = "22px Arial";
   ctx.fillText(
-   t,
-   x+pad,
-   y+pad/2+lineH*i+lineH/2
+    new Date().toLocaleString("ms-MY"),
+    25, 82
   );
- });
 
- ctx.restore();
+  ctx.font = "20px Arial";
+  ctx.fillText(
+    currentLat !== null
+      ? "GPS: " + currentLat.toFixed(6) + ", " + currentLon.toFixed(6)
+      : "GPS: Menunggu...",
+    25, 120
+  );
+
+  ctx.font = "bold 65px Arial";
+  ctx.fillStyle = "#00ff88";
+  ctx.fillText(Math.round(currentSpeed) + " KM/J", 25, 1150);
+
+  ctx.font = "bold 21px Arial";
+  ctx.fillStyle = "white";
+
+  const location = currentLocation.length > 48
+    ? currentLocation.slice(0, 45) + "..."
+    : currentLocation;
+
+  ctx.fillText(location, 25, 1195);
+
+  ctx.font = "bold 20px Arial";
+  ctx.fillStyle = recorder && recorder.state === "recording"
+    ? "#ff3333" : "#ffffff";
+
+  ctx.fillText(
+    recorder && recorder.state === "recording"
+      ? "● SEDANG MERAKAM"
+      : "● SEDIA",
+    25, 1240
+  );
+
+  requestAnimationFrame(drawFrame);
 }
 
-function roundRect(ctx,x,y,w,h,r){
- ctx.beginPath();
- ctx.moveTo(x+r,y);
- ctx.arcTo(x+w,y,x+w,y+h,r);
- ctx.arcTo(x+w,y+h,x,y+h,r);
- ctx.arcTo(x,y+h,x,y,r);
- ctx.arcTo(x,y,x+w,y,r);
- ctx.closePath();
+async function startCamera() {
+  try {
+    message("Sedang mengaktifkan kamera belakang...");
+
+    const constraints = {
+      audio: true,
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        frameRate: { ideal: 30, max: 30 }
+      }
+    };
+
+    cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+
+    video.srcObject = cameraStream;
+    await video.play();
+
+    drawing = true;
+    drawFrame();
+
+    cameraBtn.disabled = true;
+    startBtn.disabled = false;
+
+    document.getElementById("cameraStatus").textContent =
+      "Kamera belakang aktif";
+
+    message("Kamera belakang dan audio berjaya diaktifkan.");
+  } catch (error) {
+    message("Kamera gagal diaktifkan: " + error.message);
+  }
 }
 
-function drawVideoFrame(){
- if(!canvas||!preview.videoWidth){
-  drawFrame=requestAnimationFrame(drawVideoFrame);
-  return;
- }
+cameraBtn.addEventListener("click", startCamera);
 
- const ctx=canvas.getContext('2d');
- const w=canvas.width;
- const h=canvas.height;
- const vw=preview.videoWidth;
- const vh=preview.videoHeight;
+async function startGPS() {
+  if (!navigator.geolocation) {
+    message("Peranti ini tidak menyokong GPS.");
+    return;
+  }
 
- const scale=Math.max(w/vw,h/vh);
- const sw=w/scale;
- const sh=h/scale;
- const sx=(vw-sw)/2;
- const sy=(vh-sh)/2;
+  gpsBtn.disabled = true;
+  document.getElementById("gpsStatus").textContent = "Mencari lokasi...";
 
- ctx.drawImage(preview,sx,sy,sw,sh,0,0,w,h);
- drawOverlay(ctx,w,h);
+  gpsWatch = navigator.geolocation.watchPosition(
+    async (position) => {
+      currentLat = position.coords.latitude;
+      currentLon = position.coords.longitude;
 
- drawFrame=requestAnimationFrame(drawVideoFrame);
+      if (position.coords.speed !== null) {
+        currentSpeed = Math.max(0, position.coords.speed * 3.6);
+      }
+
+      document.getElementById("speedText").textContent =
+        Math.round(currentSpeed);
+
+      document.getElementById("gpsText").textContent =
+        "GPS: " + currentLat.toFixed(6) + ", " +
+        currentLon.toFixed(6);
+
+      document.getElementById("gpsStatus").textContent = "GPS aktif";
+
+      const now = Date.now();
+
+      if (now - lastAddressLookup > 60000) {
+        lastAddressLookup = now;
+        getAddress(currentLat, currentLon);
+      }
+    },
+    (error) => {
+      document.getElementById("gpsStatus").textContent =
+        "GPS tidak tersedia";
+      message("GPS: " + error.message);
+      gpsBtn.disabled = false;
+    },
+    {
+      enableHighAccuracy: true,
+      maximumAge: 1000,
+      timeout: 15000
+    }
+  );
 }
 
-function chooseMime(){
- const types=[
-  'video/mp4;codecs=h264,aac',
-  'video/mp4',
-  'video/webm;codecs=vp9,opus',
-  'video/webm;codecs=vp8,opus',
-  'video/webm'
- ];
+async function getAddress(lat, lon) {
+  try {
+    const url =
+      "https://nominatim.openstreetmap.org/reverse?format=jsonv2" +
+      "&lat=" + encodeURIComponent(lat) +
+      "&lon=" + encodeURIComponent(lon);
 
- return types.find(t=>
-  window.MediaRecorder&&MediaRecorder.isTypeSupported(t)
- )||'';
+    const response = await fetch(url);
+    if (!response.ok) return;
+
+    const data = await response.json();
+    const address = data.address || {};
+
+    currentLocation =
+      address.road ||
+      address.suburb ||
+      address.village ||
+      address.town ||
+      address.city ||
+      "Lokasi GPS tersedia";
+
+    document.getElementById("locationText").textContent =
+      "Lokasi: " + currentLocation;
+  } catch (error) {
+    currentLocation = "Koordinat GPS tersedia";
+    document.getElementById("locationText").textContent =
+      "Lokasi: " + currentLocation;
+  }
 }
 
-async function startRecording(){
- if(!cameraStream){
-  alert('Sila aktifkan kamera dahulu.');
-  return;
- }
+gpsBtn.addEventListener("click", startGPS);
 
- if(!window.MediaRecorder||
- !HTMLCanvasElement.prototype.captureStream){
-  alert('Pelayar ini tidak menyokong rakaman video overlay.');
-  return;
- }
+function getRecordingMimeType() {
+  const types = [
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+    "video/mp4",
+    "video/webm;codecs=vp8,opus",
+    "video/webm"
+  ];
 
- try{
-  // RESOLUSI TETAP 1080P
-  const size=1080;
+  for (const type of types) {
+    if (window.MediaRecorder &&
+        MediaRecorder.isTypeSupported(type)) {
+      return type;
+    }
+  }
 
-  canvas=document.createElement('canvas');
-  canvas.width=1080;
-  canvas.height=1920;
+  return "";
+}
 
-  canvasStream=canvas.captureStream(30);
-  drawVideoFrame();
+function startRecording() {
+  if (!cameraStream) {
+    message("Aktifkan kamera dahulu.");
+    return;
+  }
 
-  cameraStream.getAudioTracks().forEach(t=>{
-   canvasStream.addTrack(t);
+  if (!window.MediaRecorder) {
+    message("Pelayar ini tidak menyokong MediaRecorder.");
+    return;
+  }
+
+  try {
+    recordedChunks = [];
+
+    const canvasStream = canvas.captureStream(30);
+    const audioTracks = cameraStream.getAudioTracks();
+
+    audioTracks.forEach(track => {
+      canvasStream.addTrack(track);
+    });
+
+    const mimeType = getRecordingMimeType();
+
+    const options = {
+      videoBitsPerSecond: 2500000,
+      audioBitsPerSecond: 128000
+    };
+
+    if (mimeType) {
+      options.mimeType = mimeType;
+    }
+
+    recorder = new MediaRecorder(canvasStream, options);
+
+    recorder.ondataavailable = (event) => {
+      if (event.data && event.data.size > 0) {
+        recordedChunks.push(event.data);
+      }
+    };
+
+    recorder.onstop = saveRecording;
+
+    recorder.start(1000);
+
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+
+    document.getElementById("recordIndicator").textContent =
+      "● SEDANG MERAKAM";
+
+    message("Rakaman sedang berjalan.");
+  } catch (error) {
+    message("Tidak dapat memulakan rakaman: " + error.message);
+  }
+}
+
+function stopRecording() {
+  if (recorder && recorder.state === "recording") {
+    recorder.stop();
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+
+    document.getElementById("recordIndicator").textContent =
+      "● SEDIA";
+
+    message("Rakaman dihentikan. Sedang menyimpan video...");
+  }
+}
+
+function saveRecording() {
+  const mimeType = recorder.mimeType || "video/webm";
+  const extension = mimeType.includes("mp4") ? "mp4" : "webm";
+
+  const blob = new Blob(recordedChunks, { type: mimeType });
+
+  const filename =
+    "Pandu-Rekoder-" +
+    new Date().toISOString().replace(/[:.]/g, "-") +
+    "." + extension;
+
+  const url = URL.createObjectURL(blob);
+
+  recordings.unshift({
+    filename,
+    url,
+    blob,
+    size: blob.size,
+    date: new Date().toLocaleString("ms-MY")
   });
 
-  const mime=chooseMime();
+  renderRecordings();
 
-  if(!mime)
-   throw new Error('Tiada format rakaman disokong.');
+  message("Video siap disimpan. Tekan MUAT TURUN untuk menyimpan.");
+}
 
-  chunks=[];
+function renderRecordings() {
+  const list = document.getElementById("recordings");
+  list.innerHTML = "";
 
-  recorder=new MediaRecorder(canvasStream,{
-   mimeType:mime,
-   videoBitsPerSecond:6000000
+  if (recordings.length === 0) {
+    list.innerHTML = '<div class="small">Belum ada rakaman.</div>';
+    return;
+  }
+
+  recordings.forEach((item) => {
+    const div = document.createElement("div");
+    div.className = "record-item";
+
+    const sizeMB = (item.size / (1024 * 1024)).toFixed(1);
+
+    const title = document.createElement("b");
+    title.textContent = item.filename;
+
+    const details = document.createElement("div");
+    details.className = "small";
+    details.textContent = item.date + " | " + sizeMB + " MB";
+
+    const download = document.createElement("button");
+    download.textContent = "⬇️ MUAT TURUN VIDEO";
+    download.addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = item.url;
+      a.download = item.filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+
+    div.appendChild(title);
+    div.appendChild(details);
+    div.appendChild(download);
+
+    list.appendChild(div);
   });
-
-  recorder.ondataavailable=e=>{
-   if(e.data&&e.data.size)chunks.push(e.data);
-  };
-
-  recorder.onerror=e=>{
-   $('recordStatus').textContent='Ralat rakaman';
-  };
-
-  recorder.onstop=saveRecording;
-  recorder.start(1000);
-
-  seconds=0;
-  updateTimer();
-
-  timerInterval=setInterval(()=>{
-   seconds++;
-   updateTimer();
-  },1000);
-
-  $('start').disabled=true;
-  $('stop').disabled=false;
-
-  $('recordStatus').textContent=
-   '🔴 Rakaman sedang berjalan — 1080p Full HD';
-
- }catch(e){
-  if(drawFrame)cancelAnimationFrame(drawFrame);
-  drawFrame=null;
-
-  if(canvasStream)
-   canvasStream.getTracks().forEach(t=>t.stop());
-
-  canvasStream=null;
-
-  alert('Ralat rakaman: '+e.message);
- }
 }
 
-function stopRecording(){
- if(recorder&&recorder.state==='recording')
-  recorder.stop();
+startBtn.addEventListener("click", startRecording);
+stopBtn.addEventListener("click", stopRecording);
 
- clearInterval(timerInterval);
+window.addEventListener("beforeunload", () => {
+  if (gpsWatch !== null) {
+    navigator.geolocation.clearWatch(gpsWatch);
+  }
 
- if(drawFrame)cancelAnimationFrame(drawFrame);
- drawFrame=null;
-
- if(canvasStream){
-  canvasStream.getTracks().forEach(t=>t.stop());
-  canvasStream=null;
- }
-
- $('start').disabled=false;
- $('stop').disabled=true;
-
- $('recordStatus').textContent=
-  'Rakaman dihentikan. Sedang menyediakan video...';
-}
-
-function saveRecording(){
- const type=recorder.mimeType||'video/webm';
- const blob=new Blob(chunks,{type});
- const url=URL.createObjectURL(blob);
-
- const ext=type.includes('mp4')?'mp4':'webm';
-
- const filename='Pandu-Rekoder-'+
-  new Date().toISOString().replace(/[:.]/g,'-')+
-  '.'+ext;
-
- const container=$('recordings');
-
- if(container.querySelector('.info'))
-  container.innerHTML='';
-
- const item=document.createElement('div');
- item.className='record';
-
- const title=document.createElement('p');
- title.textContent='🎬 '+filename+
-  ' ('+(blob.size/1024/1024).toFixed(2)+' MB)';
-
- const link=document.createElement('a');
- link.href=url;
- link.download=filename;
- link.textContent='⬇ MUAT TURUN VIDEO';
-
- item.append(title,link);
- container.prepend(item);
-
- $('recordStatus').textContent=
-  'Video siap. Format: '+ext.toUpperCase()+
-  '. Resolusi: 1080p. Saiz: '+
-  (blob.size/1024/1024).toFixed(2)+' MB';
-
- chunks=[];
-}
-
-function updateTimer(){
- const m=String(Math.floor(seconds/60)).padStart(2,'0');
- const s=String(seconds%60).padStart(2,'0');
- $('timer').textContent=m+':'+s;
-}
-
-window.addEventListener('beforeunload',()=>{
- if(recorder&&recorder.state==='recording')
-  recorder.stop();
-
- if(gpsWatch!==null)
-  navigator.geolocation.clearWatch(gpsWatch);
-
- if(drawFrame)
-  cancelAnimationFrame(drawFrame);
-
- if(canvasStream)
-  canvasStream.getTracks().forEach(t=>t.stop());
-
- if(cameraStream)
-  cameraStream.getTracks().forEach(t=>t.stop());
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+  }
 });
 </script>
 
