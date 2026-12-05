@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#081522">
-<title>Pandu Rekoder PRO 2.0</title>
+<title>Pandu Rekoder PRO 2.1</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:16px;background:#081522;color:#fff;font-family:Arial,sans-serif}
@@ -36,7 +36,7 @@ footer{text-align:center;color:#738ba0;font-size:12px;padding:20px}
 
 <header>
 <h1>🚘 PANDU REKODER PRO</h1>
-<p>Sistem Rakaman Pemanduan Pintar 2.0</p>
+<p>Sistem Rakaman Pemanduan Pintar 2.1</p>
 </header>
 
 <div class="card">
@@ -60,6 +60,7 @@ footer{text-align:center;color:#738ba0;font-size:12px;padding:20px}
 </div>
 <p class="info" id="location">Lokasi: Belum dikesan</p>
 <p class="info" id="gpsAccuracy">Ketepatan GPS: --</p>
+<p class="info" id="placeStatus">Nama tempat: Menunggu GPS</p>
 <button class="green" onclick="startGPS()">AKTIFKAN GPS</button>
 </div>
 
@@ -68,7 +69,7 @@ footer{text-align:center;color:#738ba0;font-size:12px;padding:20px}
 <button class="red" id="start" onclick="startRecording()" disabled>🔴 MULA RAKAMAN</button>
 <button class="grey" id="stop" onclick="stopRecording()" disabled>HENTIKAN RAKAMAN</button>
 <p class="info" id="recordStatus">Sedia untuk merakam</p>
-<p class="hint">Kelajuan, koordinat GPS, tarikh dan masa akan dilukis terus pada video yang dirakam. Benarkan akses kamera, mikrofon dan lokasi apabila diminta.</p>
+<p class="hint">Paparan video akan mengandungi nama lokasi, koordinat GPS, kelajuan, tarikh dan masa. Benarkan akses kamera, mikrofon dan lokasi apabila diminta. Nama tempat memerlukan sambungan internet; koordinat GPS tetap dipaparkan jika nama tempat gagal diperoleh.</p>
 </div>
 
 <div class="card">
@@ -96,6 +97,10 @@ Sistem Rakaman Pemanduan
 let cameraStream=null, recorder=null, chunks=[], timerInterval=null, seconds=0;
 let gpsWatch=null, latestGPS=null, canvas=null, canvasStream=null, drawFrame=null;
 let lastPosition=null, calculatedSpeed=null;
+let placeName='Nama lokasi belum tersedia';
+let lastGeocodeTime=0;
+let lastGeocodePosition=null;
+let geocodeInProgress=false;
 
 const preview=document.getElementById('preview');
 const $=id=>document.getElementById(id);
@@ -174,9 +179,11 @@ function showGPS(pos){
  };
 
  $('gps').textContent='ON';
- $('location').textContent='Lokasi: '+c.latitude.toFixed(5)+', '+c.longitude.toFixed(5);
+ $('location').textContent='Koordinat: '+c.latitude.toFixed(5)+', '+c.longitude.toFixed(5);
  $('gpsAccuracy').textContent='Ketepatan GPS: ±'+Math.round(c.accuracy)+' m';
  $('speed').textContent=calculatedSpeed===null?'--':Math.round(calculatedSpeed);
+
+ updatePlaceName(c.latitude,c.longitude);
 }
 
 function distanceMeters(a,b,c,d){
@@ -189,6 +196,66 @@ function distanceMeters(a,b,c,d){
  return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
 }
 
+/* Dapatkan nama kawasan berdasarkan koordinat GPS.
+   Permintaan dihadkan supaya tidak menghantar terlalu banyak carian. */
+async function updatePlaceName(lat,lon){
+ const now=Date.now();
+
+ if(geocodeInProgress)return;
+
+ if(lastGeocodePosition){
+  const moved=distanceMeters(
+   lastGeocodePosition.lat,lastGeocodePosition.lon,lat,lon
+  );
+  if(moved<100 && now-lastGeocodeTime<60000)return;
+ }
+
+ if(now-lastGeocodeTime<60000)return;
+
+ geocodeInProgress=true;
+ lastGeocodeTime=now;
+ lastGeocodePosition={lat,lon};
+ $('placeStatus').textContent='Nama tempat: Sedang mendapatkan lokasi...';
+
+ try{
+  const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+
+   encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon)+
+   '&zoom=14&addressdetails=1&accept-language=ms';
+
+  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('Carian lokasi tidak tersedia');
+
+  const data=await response.json();
+  const a=data.address||{};
+
+  const area=a.suburb||a.neighbourhood||a.village||a.town||
+   a.city_district||a.city||a.municipality||a.county||'';
+
+  const state=a.state||'';
+  const country=a.country||'';
+
+  let parts=[];
+  if(area)parts.push(area);
+  if(state&&state!==area)parts.push(state);
+  if(country&&parts.length===0)parts.push(country);
+
+  if(parts.length){
+   placeName=parts.join(', ');
+   $('placeStatus').textContent='Nama tempat: '+placeName;
+  }else if(data.name){
+   placeName=data.name;
+   $('placeStatus').textContent='Nama tempat: '+placeName;
+  }else{
+   placeName='Lokasi tidak dikenali';
+   $('placeStatus').textContent='Nama tempat tidak dapat dikenal pasti';
+  }
+ }catch(e){
+  $('placeStatus').textContent='Nama tempat tidak tersedia — koordinat GPS masih digunakan';
+ }finally{
+  geocodeInProgress=false;
+ }
+}
+
 function gpsError(err){
  $('gps').textContent='ERROR';
  $('location').textContent='GPS tidak dapat mendapatkan lokasi';
@@ -197,32 +264,32 @@ function gpsError(err){
 
 function drawOverlay(ctx,w,h){
  const pad=Math.round(w*.035);
- const font=Math.max(19,Math.round(w*.035));
+ const font=Math.max(16,Math.round(w*.030));
  const date=new Date();
 
  const dateText=date.toLocaleDateString('ms-MY',{
   day:'2-digit',month:'2-digit',year:'numeric'
  });
-
  const timeText=date.toLocaleTimeString('ms-MY',{hour12:false});
-
  const speedText=calculatedSpeed===null?'-- KM/J':Math.round(calculatedSpeed)+' KM/J';
-
  const gpsText=latestGPS?
   latestGPS.lat.toFixed(5)+', '+latestGPS.lon.toFixed(5):
   'GPS TIADA';
 
- const lines=[
-  speedText,
-  'GPS: '+gpsText,
-  dateText+'  '+timeText
- ];
-
+ const maxTextWidth=w-pad*4;
  ctx.save();
  ctx.font='bold '+font+'px Arial';
  ctx.textBaseline='middle';
 
- const lineH=Math.round(font*1.55);
+ const locationLines=wrapText(ctx,'LOKASI: '+placeName,maxTextWidth);
+ const lines=[
+  speedText,
+  ...locationLines,
+  'GPS: '+gpsText,
+  dateText+'  '+timeText
+ ];
+
+ const lineH=Math.round(font*1.5);
  const boxW=Math.min(
   w-pad*2,
   Math.max(...lines.map(t=>ctx.measureText(t).width))+pad*2
@@ -231,16 +298,33 @@ function drawOverlay(ctx,w,h){
  const x=pad;
  const y=h-boxH-pad;
 
- ctx.fillStyle='rgba(0,0,0,.62)';
+ ctx.fillStyle='rgba(0,0,0,.70)';
  roundRect(ctx,x,y,boxW,boxH,Math.round(font*.35));
  ctx.fill();
 
  ctx.fillStyle='#fff';
  lines.forEach((t,i)=>{
-  ctx.fillText(t,x+pad,y+pad/2+lineH*i+lineH/2);
+  ctx.fillText(t,x+pad,y+pad/2+lineH*i+lineH/2,maxTextWidth);
  });
-
  ctx.restore();
+}
+
+function wrapText(ctx,text,maxWidth){
+ const words=text.split(' ');
+ const lines=[];
+ let line='';
+
+ for(const word of words){
+  const test=line?line+' '+word:word;
+  if(ctx.measureText(test).width>maxWidth&&line){
+   lines.push(line);
+   line=word;
+  }else{
+   line=test;
+  }
+ }
+ if(line)lines.push(line);
+ return lines;
 }
 
 function roundRect(ctx,x,y,w,h,r){
@@ -339,6 +423,7 @@ async function startRecording(){
   seconds=0;
   updateTimer();
 
+  clearInterval(timerInterval);
   timerInterval=setInterval(()=>{
    seconds++;
    updateTimer();
@@ -346,7 +431,7 @@ async function startRecording(){
 
   $('start').disabled=true;
   $('stop').disabled=false;
-  $('recordStatus').textContent='🔴 Rakaman sedang berjalan — overlay aktif';
+  $('recordStatus').textContent='🔴 Rakaman sedang berjalan — lokasi, GPS, kelajuan dan masa dipaparkan';
 
  }catch(e){
   if(drawFrame)cancelAnimationFrame(drawFrame);
@@ -381,14 +466,12 @@ function saveRecording(){
  const type=recorder.mimeType||'video/webm';
  const blob=new Blob(chunks,{type});
  const url=URL.createObjectURL(blob);
-
  const ext=type.includes('mp4')?'mp4':'webm';
 
  const filename='Pandu-Rekoder-'+
   new Date().toISOString().replace(/[:.]/g,'-')+'.'+ext;
 
  const container=$('recordings');
-
  if(container.querySelector('.info'))container.innerHTML='';
 
  const item=document.createElement('div');
@@ -422,13 +505,9 @@ $('resolution').addEventListener('change',e=>{
 
 window.addEventListener('beforeunload',()=>{
  if(recorder&&recorder.state==='recording')recorder.stop();
-
  if(gpsWatch!==null)navigator.geolocation.clearWatch(gpsWatch);
-
  if(drawFrame)cancelAnimationFrame(drawFrame);
-
  if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());
-
  if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());
 });
 </script>
