@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#081522">
-<title>Pandu Rekoder PRO 2.1</title>
+<title>Pandu Rekoder PRO 2.2</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:16px;background:#081522;color:#fff;font-family:Arial,sans-serif}
@@ -36,7 +36,7 @@ footer{text-align:center;color:#738ba0;font-size:12px;padding:20px}
 
 <header>
 <h1>🚘 PANDU REKODER PRO</h1>
-<p>Sistem Rakaman Pemanduan Pintar 2.1</p>
+<p>Sistem Rakaman Pemanduan Pintar 2.2</p>
 </header>
 
 <div class="card">
@@ -61,6 +61,7 @@ footer{text-align:center;color:#738ba0;font-size:12px;padding:20px}
 <p class="info" id="location">Lokasi: Belum dikesan</p>
 <p class="info" id="gpsAccuracy">Ketepatan GPS: --</p>
 <p class="info" id="placeStatus">Nama tempat: Menunggu GPS</p>
+<p class="info" id="cameraDetail">Resolusi kamera: Belum diperiksa</p>
 <button class="green" onclick="startGPS()">AKTIFKAN GPS</button>
 </div>
 
@@ -69,6 +70,7 @@ footer{text-align:center;color:#738ba0;font-size:12px;padding:20px}
 <button class="red" id="start" onclick="startRecording()" disabled>🔴 MULA RAKAMAN</button>
 <button class="grey" id="stop" onclick="stopRecording()" disabled>HENTIKAN RAKAMAN</button>
 <p class="info" id="recordStatus">Sedia untuk merakam</p>
+<p class="info" id="outputInfo">Resolusi fail akhir: Belum diuji</p>
 <p class="hint">Paparan video akan mengandungi nama lokasi, koordinat GPS, kelajuan, tarikh dan masa. Benarkan akses kamera, mikrofon dan lokasi apabila diminta. Nama tempat memerlukan sambungan internet; koordinat GPS tetap dipaparkan jika nama tempat gagal diperoleh.</p>
 </div>
 
@@ -85,11 +87,11 @@ footer{text-align:center;color:#738ba0;font-size:12px;padding:20px}
 <option value="1080">1080p Potret (1080 × 1920)</option>
 </select>
 <button class="blue" onclick="changeCamera()">TUKAR KAMERA</button>
-<p class="hint">Resolusi sebenar bergantung pada sokongan kamera, pelayar dan keupayaan peranti. Tetapan ini menetapkan saiz kanvas rakaman; ia tidak menjamin sensor kamera menghasilkan butiran setara 1080p.</p>
+<p class="hint">Resolusi sebenar bergantung pada sokongan kamera, pelayar dan keupayaan peranti. Versi 2.2 meminta input kamera lebih tinggi dan bitrate lebih besar. Pelayar iPhone masih boleh mengehadkan resolusi fail akhir; semak bacaan Resolusi fail akhir selepas rakaman.</p>
 </div>
 
 <footer>
-PANDU REKODER PRO © 2026<br>
+PANDU REKODER PRO 2.2 © 2026<br>
 Sistem Rakaman Pemanduan
 </footer>
 
@@ -109,12 +111,15 @@ async function startCamera(){
  try{
   if(cameraStream) stopCameraTracks();
   cameraStream=await navigator.mediaDevices.getUserMedia({
-   video:{facingMode:{ideal:$('camera').value},width:{ideal:1280},height:{ideal:720}},
+   video:{facingMode:{ideal:$('camera').value},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}},
    audio:{echoCancellation:true,noiseSuppression:true}
   });
   preview.srcObject=cameraStream;
   await preview.play();
   $('cameraStatus').textContent='Kamera berjaya diaktifkan ('+preview.videoWidth+' × '+preview.videoHeight+')';
+  const track=cameraStream.getVideoTracks()[0];
+  const settings=track&&track.getSettings?track.getSettings():{};
+  $('cameraDetail').textContent='Resolusi kamera: '+(settings.width||preview.videoWidth)+' × '+(settings.height||preview.videoHeight)+' | '+(settings.frameRate||'--')+' FPS';
   $('start').disabled=false;
  }catch(e){
   alert('Tidak dapat mengaktifkan kamera/mikrofon: '+e.message);
@@ -228,6 +233,7 @@ async function updatePlaceName(lat,lon){
   const data=await response.json();
   const a=data.address||{};
 
+  const road=a.road||a.pedestrian||a.residential||'';
   const area=a.suburb||a.neighbourhood||a.village||a.town||
    a.city_district||a.city||a.municipality||a.county||'';
 
@@ -235,7 +241,8 @@ async function updatePlaceName(lat,lon){
   const country=a.country||'';
 
   let parts=[];
-  if(area)parts.push(area);
+  if(road)parts.push(road);
+  if(area&&area!==road)parts.push(area);
   if(state&&state!==area)parts.push(state);
   if(country&&parts.length===0)parts.push(country);
 
@@ -406,7 +413,7 @@ async function startRecording(){
 
   recorder=new MediaRecorder(canvasStream,{
    mimeType:mime,
-   videoBitsPerSecond:size===1080?6000000:3500000
+   videoBitsPerSecond:size===1080?12000000:6000000
   });
 
   recorder.ondataavailable=e=>{
@@ -418,6 +425,8 @@ async function startRecording(){
   };
 
   recorder.onstop=saveRecording;
+  const trackSettings=canvasStream.getVideoTracks()[0]?.getSettings?.()||{};
+  $('outputInfo').textContent='Kanvas rakaman: '+canvas.width+' × '+canvas.height+' | Stream: '+(trackSettings.width||'--')+' × '+(trackSettings.height||'--');
   recorder.start(1000);
 
   seconds=0;
@@ -489,6 +498,20 @@ function saveRecording(){
  container.prepend(item);
 
  $('recordStatus').textContent='Video siap. Format: '+ext.toUpperCase()+'. Saiz: '+(blob.size/1024/1024).toFixed(2)+' MB';
+ const probe=document.createElement('video');
+ probe.preload='metadata';
+ probe.onloadedmetadata=()=>{
+  const actual=probe.videoWidth+' × '+probe.videoHeight;
+  $('outputInfo').textContent='Resolusi fail akhir: '+actual;
+  const requested=$('resolution').value==='1080'?1080:720;
+  const actualWidth=probe.videoWidth;
+  if(actualWidth<requested){
+   $('outputInfo').textContent+=' — Pelayar/peranti mengehadkan resolusi; tetapan sasaran tidak tercapai.';
+  }
+  URL.revokeObjectURL(probe.src);
+ };
+ probe.onerror=()=>{$('outputInfo').textContent='Resolusi fail akhir tidak dapat dibaca oleh pelayar.';URL.revokeObjectURL(probe.src);};
+ probe.src=url;
 
  chunks=[];
 }
